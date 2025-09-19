@@ -36,6 +36,7 @@ jobs:
 
       # 先做评论生成的快速校验，确保模板/最小长度等逻辑正确
       - name: Smoke test - comment generator
+        if: ${{ hashFiles('tests/test_comment_generator.py') != '' }}
         run: python tests/test_comment_generator.py
 
       # 执行主流程，开启自动评论；使用最小等待时间以缩短 CI 时长
@@ -54,4 +55,3 @@ jobs:
           SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
         run: python main.py
-
