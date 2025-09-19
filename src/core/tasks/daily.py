@@ -2,13 +2,14 @@ from typing import Dict, Tuple
 
 from ..signer import Signer
 from .base import BaseTask
+from src.utils.comment import publish_song_comment
 
 
 class DailyTask(BaseTask):
     def __init__(self, session, logger, config):
         super().__init__(session, logger, config)
         self.api = {
-            "task_data": "https://interface.music.163.com/api/music/partner/daily/task/get"
+            "task_data": "https://interface.music.163.com/api/music/partner/daily/task/get",
         }
 
     def execute(self) -> bool:
@@ -25,23 +26,34 @@ class DailyTask(BaseTask):
         """获取每日任务"""
         response = self.session.get(url=self.api["task_data"]).json()
         task_data = response.get("data", {})
-        
+
         count = task_data.get("count", 0)
         completed_count = task_data.get("completedCount", 0)
         today_task = f"[{completed_count}/{count}]"
         complete = count == completed_count
-        
-        self.logger.info(f'今日任务：{"已完成" if complete else "未完成"}{today_task}')
+
+        self.logger.info(f"今日任务：{'已完' if complete else '未完'}{today_task}")
         return complete, task_data
 
     def _process_tasks(self, task_data: Dict) -> None:
-        """处理未完成的任务"""
+        """处理未完成的任务，并尝试在歌曲评论区发布短评（可选）"""
         self.logger.info("开始评分...")
         signer = Signer(self.session, task_data["id"], self.logger, self.config)
-        
+
         for task in task_data.get("works", []):
             work = task["work"]
-            if task["completed"]:
-                self.logger.info(f'{work["name"]}「{work["authorName"]}」已有评分：{int(task["score"])}分')
+            if task.get("completed"):
+                self.logger.info(f"{work['name']}「{work['authorName']}」已有评分：{int(task.get('score', 0))}分")
             else:
-                signer.sign(work) 
+                signer.sign(work)
+
+            # 评分完成（或已有评分）后，按需发布歌曲评论
+            try:
+                if self.config.get("enable_auto_comment", True):
+                    comment_text = signer._generate_comment(work)
+                    if comment_text:
+                        publish_song_comment(self.session, self.logger, signer, work["resourceId"], comment_text)
+            except Exception:
+                # 忽略评论失败，不中断主流程
+                pass
+

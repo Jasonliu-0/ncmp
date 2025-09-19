@@ -103,6 +103,16 @@ class ExtraTask:
             signer = Signer(self.session, task_id, self.logger, self.config)
             signer.sign(work, is_extra=True)
 
+            # 3. 可选：发布评论
+            try:
+                if self.config.get("enable_auto_comment", True):
+                    from src.utils.comment import publish_song_comment
+                    comment_text = signer._generate_comment(work)
+                    if comment_text:
+                        publish_song_comment(self.session, self.logger, signer, work["resourceId"], comment_text)
+            except Exception:
+                pass
+
         except Exception as e:
             self.logger.error(f"处理额外任务失败 - {work['name']}: {str(e)}")
             raise
