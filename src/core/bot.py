@@ -24,8 +24,10 @@ class MusicPartnerBot:
             # 处理基础评分任务
             daily_task = DailyTask(self.session, self.logger, self.config)
             complete, task_data = daily_task._get_daily_tasks()
-            if not complete:
-                daily_task._process_tasks(task_data)
+            # 无论是否已完成，都执行一次处理：
+            # - 未完成：会对未评分的歌曲进行评分并可选发布评论
+            # - 已完成：不重复评分，但仍可按需发布评论
+            daily_task._process_tasks(task_data)
             
             # 处理额外评分任务
             extra_task = ExtraTask(self.session, self.logger, self.config)
