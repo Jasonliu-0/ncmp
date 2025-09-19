@@ -109,7 +109,17 @@ class ExtraTask:
                     from src.utils.comment import publish_song_comment
                     comment_text = signer._generate_comment(work)
                     if comment_text:
-                        publish_song_comment(self.session, self.logger, signer, work["resourceId"], comment_text)
+                        thread_id = None
+                        if task.get("songCommentInfo") and task["songCommentInfo"].get("threadId"):
+                            thread_id = task["songCommentInfo"]["threadId"]
+                        publish_song_comment(
+                            self.session,
+                            self.logger,
+                            signer,
+                            work.get("resourceId"),
+                            comment_text,
+                            thread_id=thread_id,
+                        )
             except Exception:
                 pass
 

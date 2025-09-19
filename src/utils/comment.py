@@ -1,7 +1,7 @@
 import requests
 
 
-def publish_song_comment(session: requests.Session, logger, signer, resource_id: int, content: str) -> bool:
+def publish_song_comment(session: requests.Session, logger, signer, resource_id: int = None, content: str = "", thread_id: str = None) -> bool:
     """调用网易云 weapi 接口在歌曲评论区发布评论。
 
     参数说明：
@@ -9,6 +9,7 @@ def publish_song_comment(session: requests.Session, logger, signer, resource_id:
     - logger: 日志实例，需实现 info/warning 方法。
     - signer: 传入现有 Signer 实例，用于复用加密参数生成。
     - resource_id: 歌曲的资源 ID（work.resourceId）。
+    - thread_id: 若已从任务数据拿到线程 ID（如 task.songCommentInfo.threadId），可直接传入覆盖。
     - content: 评论文本。
 
     返回：
@@ -19,7 +20,10 @@ def publish_song_comment(session: requests.Session, logger, signer, resource_id:
             return False
 
         csrf = str(session.cookies["__csrf"])  # 若缺失将抛异常，便于调用方定位
-        thread_id = f"R_SO_4_{resource_id}"
+        if not thread_id:
+            if not resource_id:
+                return False
+            thread_id = f"R_SO_4_{resource_id}"
 
         data = {
             "threadId": thread_id,
@@ -52,4 +56,3 @@ def publish_song_comment(session: requests.Session, logger, signer, resource_id:
     except Exception as e:
         logger.warning(f"发布评论时出现异常：{str(e)}")
         return False
-
