@@ -106,8 +106,8 @@ class ExtraTask:
             # 3. 可选：发布评论
             try:
                 if self.config.get("enable_auto_comment", True):
-                    from src.utils.comment import publish_song_comment
-                    comment_text = signer._generate_comment(work)
+                    from src.utils.comment import publish_song_comment, generate_comment
+                    comment_text = generate_comment(self.config, self.logger, work)
                     if comment_text:
                         thread_id = None
                         if task.get("songCommentInfo") and task["songCommentInfo"].get("threadId"):

@@ -13,6 +13,8 @@ def main():
         config = Config()
         logger = Logger()
         notifier = NotificationService(config, logger)
+        # 打印自动评论相关配置，便于 CI 可视化排查
+        logger.info(f"自动评论配置: enable={config.get('enable_auto_comment')}, min_len={config.get('comment_min_length')}")
         
         # 创建会话并设置Cookie
         session = requests.Session()

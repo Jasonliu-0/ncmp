@@ -1,3 +1,4 @@
+from typing import List
 import requests
 
 
@@ -56,3 +57,50 @@ def publish_song_comment(session: requests.Session, logger, signer, resource_id:
     except Exception as e:
         logger.warning(f"发布评论时出现异常：{str(e)}")
         return False
+
+
+def generate_comment(config, logger, work: dict) -> str:
+    """根据配置生成一条中文短评。
+
+    - 受 enable_auto_comment 与 comment_min_length 影响。
+    - 仅生成文本，不落地发布。
+    """
+    try:
+        if config.get("enable_auto_comment", True) is False:
+            try:
+                logger.info("自动评论已关闭，跳过生成评论")
+            except Exception:
+                pass
+            return ""
+
+        min_len = int(config.get("comment_min_length", 4))
+        templates: List[str] = config.get("comment_templates") or [
+            "旋律不错", "节奏顺滑", "氛围很棒", "人声清晰", "制作在线", "律动还行",
+            "耐听一首", "旋律抓耳", "情绪饱满", "细节到位", "副歌抓人", "编曲丰富",
+            "声音通透", "氛围高级", "节奏带感", "质感在线", "层次清晰", "律动舒适",
+            "听感自然", "表现稳定", "完成度高", "旋律舒服", "耐听耐品", "氛围治愈",
+            "人声干净", "混音舒服", "动态自然", "细节丰富", "听感愉悦", "感染力强",
+        ]
+
+        import random
+
+        comment = random.choice(templates)
+        if len(comment) < min_len:
+            extra = random.choice([t for t in templates if t != comment])
+            delimiter = random.choice(["，", "、"])
+            comment = f"{comment}{delimiter}{extra}"
+
+        while len(comment) < min_len:
+            comment += random.choice(["，", "、"]) + random.choice(templates)
+
+        try:
+            logger.debug(f"已生成评论文本，长度={len(comment)}")
+        except Exception:
+            pass
+        return comment
+    except Exception as e:
+        try:
+            logger.warning(f"生成评论时异常：{str(e)}，使用兜底短评")
+        except Exception:
+            pass
+        return "旋律不错，听感自然"
