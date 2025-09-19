@@ -36,7 +36,7 @@ class DailyTask(BaseTask):
         return complete, task_data
 
     def _process_tasks(self, task_data: Dict) -> None:
-        """处理未完成的任务，并尝试在歌曲评论区发布短评（可选）"""
+        """处理任务，并尝试在歌曲评论区发布短评（不影响评分主流程）"""
         self.logger.info("开始评分...")
         signer = Signer(self.session, task_data["id"], self.logger, self.config)
 
@@ -55,7 +55,10 @@ class DailyTask(BaseTask):
                         thread_id = None
                         if task.get("songCommentInfo") and task["songCommentInfo"].get("threadId"):
                             thread_id = task["songCommentInfo"]["threadId"]
-                        publish_song_comment(
+                        self.logger.info(
+                            f"准备发布评论：len={len(comment_text)} threadId={thread_id or ('R_SO_4_' + str(work.get('resourceId')))}"
+                        )
+                        ok = publish_song_comment(
                             self.session,
                             self.logger,
                             signer,
@@ -63,6 +66,9 @@ class DailyTask(BaseTask):
                             comment_text,
                             thread_id=thread_id,
                         )
-            except Exception:
-                # 忽略评论失败，不中断主流程
-                pass
+                        if not ok:
+                            self.logger.warning("评论发布未成功（见上方日志）")
+            except Exception as e:
+                # 记录告警但不中断主流程
+                self.logger.warning(f"发布评论流程异常：{str(e)}")
+

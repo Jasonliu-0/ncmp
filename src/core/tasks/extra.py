@@ -112,7 +112,10 @@ class ExtraTask:
                         thread_id = None
                         if task.get("songCommentInfo") and task["songCommentInfo"].get("threadId"):
                             thread_id = task["songCommentInfo"]["threadId"]
-                        publish_song_comment(
+                        self.logger.info(
+                            f"准备发布评论（额外任务）：len={len(comment_text)} threadId={thread_id or ('R_SO_4_' + str(work.get('resourceId')))}"
+                        )
+                        ok = publish_song_comment(
                             self.session,
                             self.logger,
                             signer,
@@ -120,8 +123,10 @@ class ExtraTask:
                             comment_text,
                             thread_id=thread_id,
                         )
-            except Exception:
-                pass
+                        if not ok:
+                            self.logger.warning("评论发布未成功（见上方日志）")
+            except Exception as e:
+                self.logger.warning(f"发布评论流程异常（额外任务）：{str(e)}")
 
         except Exception as e:
             self.logger.error(f"处理额外任务失败 - {work['name']}: {str(e)}")
