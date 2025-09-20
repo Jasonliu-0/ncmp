@@ -41,6 +41,15 @@ class Config:
             config["score"] = int(score)
         if full_extra_tasks := os.getenv("FULL_EXTRA_TASKS"):
             config["full_extra_tasks"] = full_extra_tasks.lower() in ("1", "true", "yes")
+        
+        # 自动评论相关（GitHub Actions Secrets）
+        if enable_auto_comment := os.getenv("ENABLE_AUTO_COMMENT"):
+            config["enable_auto_comment"] = enable_auto_comment.lower() in ("1", "true", "yes")
+        if comment_min_length := os.getenv("COMMENT_MIN_LENGTH"):
+            try:
+                config["comment_min_length"] = int(comment_min_length)
+            except ValueError:
+                pass
             
         # 自动登录相关配置
         if phone := os.getenv("NETEASE_PHONE"):
@@ -60,6 +69,8 @@ class Config:
         config.setdefault("wait_time_max", 20)
         config.setdefault("score", 3)  # 默认使用3-4分策略
         
+        config.setdefault("enable_auto_comment", True)
+        config.setdefault("comment_min_length", 4)
         return config
     
     def _load_from_file(self) -> Dict:
@@ -90,6 +101,8 @@ class Config:
         config.setdefault("smtp_port", 465)
         config.setdefault("score", 3)
         config.setdefault("full_extra_tasks", False)
+        config.setdefault("enable_auto_comment", True)
+        config.setdefault("comment_min_length", 4)
 
     def get(self, key: str, default: Any = None) -> Any:
         """获取配置项"""
@@ -99,4 +112,17 @@ class Config:
         """获取随机等待时间"""
         min_time = float(self.get("wait_time_min", 15))
         max_time = float(self.get("wait_time_max", 20))
+
+        # 兜底与纠错：确保等待区间合理（默认 15~20 秒）
+        try:
+            if min_time < 0:
+                min_time = 15.0
+            if max_time <= min_time:
+                max_time = min_time + 5.0
+            # 若区间异常偏小（< 5s），按默认 15~20s 兜底，降低风控
+            if max_time < 5.0:
+                min_time, max_time = 15.0, 20.0
+        except Exception:
+            min_time, max_time = 15.0, 20.0
+
         return random.uniform(min_time, max_time)

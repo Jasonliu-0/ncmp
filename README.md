@@ -1,198 +1,187 @@
 # ncmp
 
-ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
+ncmp (NetEase Cloud Music Partner/网易云音乐合伙人)
 
-基于 Python 的网易云音乐-音乐合伙人任务脚本，支持本地运行和 GitHub Actions 自动执行。
+基于 Python 的网易云音乐「音乐合伙人」任务脚本，支持本地运行与 GitHub Actions 定时执行。
 
 ## 功能特点
 
 - 全自动完成音乐合伙人日常任务
-  - 完成每日5个基础任务
-  - 完成每日7个额外评分任务
+  - 完成每日 5 个基础任务
+  - 完成每日 7 个额外评分任务（可选）
+- 自动评论能力
+  - 评分同时自动生成中文短评（长度≥3，默认≥4），可配置开关与最小长度
 - 便捷的部署方式
   - 支持本地手动运行
   - 支持 GitHub Actions 自动执行
 - 完善的通知机制
   - Cookie 失效自动发送邮件提醒
 - 一次配置持续使用
-  - 支持自动登录账号并刷新Cookie，基于[pyncm](https://github.com/mos9527/pyncm)库
+  - 支持自动登录账号并刷新 Cookie，基于 pyncm（https://github.com/mos9527/pyncm）
 
 ## 使用前准备
 
-如果你从来没有接触过GitHub Actions以及Cookies相关的网络知识，请戳[ncmp 使用指北](https://blog.nyaashino.com/post/ncmp_quickstart)。
+如果你从未接触过 GitHub Actions 与 Cookie 相关操作，可先阅读：ncmp 使用指北（https://blog.nyaashino.com/post/ncmp_quickstart）。
 
 ### 获取网易云音乐 Cookie
 
-1. 登录[网易云音乐网页版](https://music.163.com/)
-2. 打开浏览器开发者工具（F12）
-3. 切换到 Network（网络）选项卡
-4. 刷新页面，在请求中找到 cookie 中的 `MUSIC_U` 和 `__csrf` 值
+1. 登录 https://music.163.com/
+2. 打开开发者工具（F12）
+3. 切换到 Network（网络）
+4. 刷新页面，在请求头里找到 `cookie` 中的 `MUSIC_U` 与 `__csrf`
 
-### Cookie自动刷新配置（可选）
+### Cookie 自动刷新配置（可选）
 
-为了让Cookie自动刷新功能正常工作，您需要创建一个具有特定权限的GitHub Personal Access Token (PAT)。以下是详细步骤：
+需要一个具有最小必要权限的 GitHub Personal Access Token（PAT），用于在 Actions 中安全地刷新 Cookie。
 
-#### 1. 创建GitHub Personal Access Token
+简要步骤：
+- 进入 https://github.com/settings/tokens 生成 token（Fine-grained 或 classic 均可）
+- 选择仅对本仓库生效，授予管理 secrets 所需的最小权限
+- 将生成的 Token 保存为仓库 Secrets：`GH_TOKEN`
 
-1. 登录您的 GitHub 账号
-2. 访问 [Token设置页面](https://github.com/settings/tokens)
-3. 点击"Generate new token" > "Fine-grained tokens" or "Generate new token (classic)"
-4. 在"Note"字段给您的Token起一个描述性名称，如"NCMP Cookie Refresh"
-5. 设置 Token 有效期
+并添加以下 Secrets：
+- `NETEASE_PHONE`：你的网易云音乐手机号
+- `NETEASE_PASSWORD` 或 `NETEASE_MD5_PASSWORD`（强烈推荐 MD5）
 
-#### 2. 选择正确的权限范围
-
-您只需要为 Token 配置最小必要的权限。
-如果使用 Fine-grained tokens (更精细的权限控制):
-
-1. 选择只对您的ncmp仓库有效
-2. 将 "secrets" 设为 "Read and write"
-
-如果使用 Generate new token (classic):
-
-**如果是公开仓库**，选择以下权限：
-
-- `repo` > `public_repo` (仅访问公开仓库)
-- `codespace` > `codespace:secrets`
-
-**如果是私有仓库**，选择以下权限：
-
-- `repo` (完整的仓库访问，包括私有仓库)
-- `codespace` > `codespace:secrets`
-
-#### 3. 保存Token
-
-1. 滚动到页面底部，点击"Generate token"
-2. **立即复制生成的token**（离开页面后将无法再次查看）
-3. 将复制的token添加到您fork的ncmp仓库的GitHub Secrets中，命名为`GH_TOKEN`
-
-#### 4. 添加额外的自动刷新Cookie所需Secrets
-
-在仓库的Secrets中添加以下内容：
-
-- `NETEASE_PHONE`: 您的网易云音乐账号手机号
-- 网易云音乐账号密码（2选1，强烈建议使用MD5加密密码）
-  - `NETEASE_PASSWORD`: 明文密码
-  - `NETEASE_MD5_PASSWORD`: MD5加密密码
-- `GH_TOKEN`: 刚才创建的GitHub Token
-
-#### 5. 启用自动刷新工作流
-
-- 确保仓库中`.github/workflows/refresh_cookie.yml`工作流已启用
-- 您可以在Actions页面手动运行"Cookie Refresh"工作流测试配置是否正确
+启用工作流：确保 `.github/workflows/refresh_cookie.yml` 已启用，可在 Actions 页面手动试跑。
 
 ### 配置邮箱通知（可选）
 
-支持所有提供 SMTP 服务的邮箱，以下是常见邮箱的配置示例：
+支持任意提供 SMTP 的邮箱服务。示例（Gmail）：
 
-1. Gmail (推荐)
+```json
+{
+  "notify_email": "your.email@gmail.com",
+  "email_password": "YOUR_APP_SPECIFIC_PASSWORD",
+  "smtp_server": "smtp.gmail.com",
+  "smtp_port": 465
+}
+```
 
-   ```json
-   {
-     "notify_email": "your.email@gmail.com",
-     "email_password": "YOUR_APP_SPECIFIC_PASSWORD",
-     "smtp_server": "smtp.gmail.com",
-     "smtp_port": 465
-   }
-   ```
-
-   注意：Gmail 需要开启两步验证并使用应用专用密码
-
-2. QQ邮箱
-
-   ```json
-   {
-     "notify_email": "your_qq@qq.com",
-     "email_password": "YOUR_AUTH_CODE",
-     "smtp_server": "smtp.qq.com",
-     "smtp_port": 465
-   }
-   ```
-
-   注意：需要在QQ邮箱设置中开启SMTP服务并获取授权码
+QQ 邮箱需在设置里开启 SMTP 并获取授权码。
 
 ## 使用方法
 
 ### 方式一：本地手动执行
 
-1. 克隆仓库到本地：
+1. 克隆仓库
 
-   ```bash
-   git clone https://github.com/ACAne0320/ncmp.git
-   cd ncmp
-   ```
+```bash
+git clone https://github.com/ACAne0320/ncmp.git
+cd ncmp
+```
 
-2. 安装依赖：
+2. 安装依赖
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+pip install -r requirements.txt
+```
 
-3. 复制并编辑配置文件：
+3. 复制并编辑配置文件
 
-   ```bash
-   cp config/setting.example.json config/setting.json
-   ```
+```bash
+cp config/setting.example.json config/setting.json
+```
 
-4. 编辑 `config/setting.json`，填写以下配置：
+4. 编辑 `config/setting.json`，填写以下配置（示例）
 
-   ```json
-   {
-     "Cookie_MUSIC_U": "YOUR_MUSIC_U_COOKIE",
-     "Cookie___csrf": "YOUR_CSRF_TOKEN",
-     "notify_email": "your.email@gmail.com",
-     "email_password": "YOUR_APP_SPECIFIC_PASSWORD",
-     "smtp_server": "smtp.gmail.com",
-     "smtp_port": 465,
-     "wait_time_min": 15,
-     "wait_time_max": 20,
-     "full_extra_tasks": false,  // 完成所有的额外任务，而不是只完成固定加分的7个
-     "score": 3  // 评分策略：1=1-2分，2=2-3分，3=3-4分（默认），4=固定4分
-   }
-   ```
+```json
+{
+  "Cookie_MUSIC_U": "YOUR_MUSIC_U_COOKIE",
+  "Cookie___csrf": "YOUR_CSRF_TOKEN",
+  "notify_email": "your.email@gmail.com",
+  "email_password": "YOUR_APP_SPECIFIC_PASSWORD",
+  "smtp_server": "smtp.gmail.com",
+  "smtp_port": 465,
+  "wait_time_min": 15,
+  "wait_time_max": 20,
+  "full_extra_tasks": false,  // 完成所有额外任务（true/false）
+  "score": 3,                 // 评分策略：1=1-2分，2=2-3分，3=3-4分（默认），4=固定4分
+  "enable_auto_comment": true, // 自动评论开关（true/false）
+  "comment_min_length": 4      // 评论最小长度（≥3，默认4）
+}
+```
 
-5. 运行测试脚本确认配置正确：
+5. 运行测试脚本确认配置
 
-   ```bash
-   python tests/test_auto_score.py
-   ```
+```bash
+python tests/test_auto_score.py
+```
 
-6. 运行主程序：
+6. 运行主程序
 
-   ```bash
-   python main.py
-   ```
+```bash
+python main.py
+```
 
 ### 方式二：GitHub Actions 自动执行
 
 1. Fork 本仓库到你的 GitHub 账号
 
-2. 配置 GitHub Secrets：
-   在你 fork 的仓库中，进入 Settings -> Secrets and variables -> Actions，添加以下配置：
-   - `MUSIC_U`：网易云音乐 MUSIC_U Cookie
-   - `CSRF`：网易云音乐 CSRF Token
-   - `NOTIFY_EMAIL`：邮箱地址（可选）
-   - `EMAIL_PASSWORD`：邮箱密码（可选）
-   - `SMTP_SERVER`：smtp.gmail.com（可选）
-   - `SMTP_PORT`：465（可选）
-   - `WAIT_TIME_MIN`：最小等待时间（可选，默认15）
-   - `WAIT_TIME_MAX`：最大等待时间（可选，默认20）
-   - `FULL_EXTRA_TASKS`: 是否完成所有的额外任务 (可选，默认False)
-   - `SCORE`：评分策略（可选，默认3）
+2. 配置 GitHub Secrets（Settings → Secrets and variables → Actions）
 
-3. 启用 GitHub Actions：
-   - 进入仓库的 Actions 页面
-   - 点击 "I understand my workflows, go ahead and enable them"
-   - Actions 将会按照预设时间自动运行（默认北京时间1点）
+- `MUSIC_U`：网易云音乐 MUSIC_U Cookie
+- `CSRF`：网易云音乐 CSRF Token
+- `NOTIFY_EMAIL`：邮箱地址（可选）
+- `EMAIL_PASSWORD`：邮箱密码/授权码（可选）
+- `SMTP_SERVER`：可选（如 `smtp.gmail.com`）
+- `SMTP_PORT`：可选（如 `465`）
+- `WAIT_TIME_MIN`：最小等待时间（默认 15）
+- `WAIT_TIME_MAX`：最大等待时间（默认 20）
+- `FULL_EXTRA_TASKS`：是否完成所有额外任务（默认 false）
+- `SCORE`：评分策略（默认 3）
+- `ENABLE_AUTO_COMMENT`：自动评论开关（true/false，默认 true）
+- `COMMENT_MIN_LENGTH`：评论最小长度（可选，默认 4；平台要求≥3）
+
+3. 启用 Actions
+- 进入仓库的 Actions 页面
+- 点击启用工作流
+- 将按预设 CRON 定时执行（默认北京时间 1:00）
 
 ## 注意事项
 
-- 目前仅对 Gmail/QQ邮箱 进行了验证，其他邮箱可能需要自行测试
-- 邮箱密码为授权码，而非邮箱登录密码
-- 任务提交默认添加了 15-20 秒的等待时间，避免被检测异常
-- 建议使用 GitHub Actions 的定时任务功能，避免遗漏每日任务
-- 网易云音乐的 Cookie 两周左右就会过期，建议配置邮箱以便及时收到失效通知
-- Cookie 自动刷新使用了[pyncm](https://github.com/mos9527/pyncm)库进行登陆，如果使用明文会自动将密码进行md5加密
+- 邮箱密码为授权码（非邮箱登录密码）
+- 任务提交通常增加 15~20 秒随机等待，降低频率风控
+- 建议使用 GitHub Actions 定时任务，避免遗漏每日任务
+- 网易云音乐的 Cookie 通常两周左右过期，建议开启失效通知
+- Cookie 自动刷新使用 pyncm 登录；如使用明文，将在本地进行 MD5 加密
+
+## 自动评论配置说明
+
+- 功能概述
+  - 在评分同时自动附带一条中文短评，默认使用内置模板随机生成
+  - 默认最小长度 4（平台要求≥3），可通过配置/Secrets 调整
+  - 每日评论积分由平台限制；超限时仍会随评分提交但可能不再计入评论分
+
+- GitHub Actions Secrets（推荐）
+  - `ENABLE_AUTO_COMMENT`: `true`/`false`
+  - `COMMENT_MIN_LENGTH`: 整数（默认 4）
+
+- 配置文件（可选）
+
+```json
+{
+  "enable_auto_comment": true,
+  "comment_min_length": 4,
+  "comment_templates": ["旋律不错","节奏顺滑","氛围很棒"]
+}
+```
+
+- 运行日志
+  - 当附带评论时，日志会输出：`已附带评论（N字）: <文本>`
+
+## 自检脚本：评论生成快速校验
+
+用于本地模拟生成多条评论并校验长度与字符合法性：
+
+```bash
+python tests/test_comment_generator.py
+```
+
+- 校验内容
+  - 生成 20 条评论，长度 ≥ 最小长度（默认 4，可通过 `COMMENT_MIN_LENGTH` 覆盖）
+  - 过滤控制字符（如换行），确保内容为可读中文短评
+  - 控制台打印样例方便人工快速查看
 
 ## 声明
 
@@ -202,15 +191,16 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
 
 ## 致谢
 
-- [qinglong-sign](https://github.com/KotoriMinami/qinglong-sign)
-- [CloudMusicBot](https://github.com/C20C01/CloudMusicBot)
-- [NeteaseCloudMusicApi](https://github.com/Binaryify/NeteaseCloudMusicApi)
-- [pyncm](https://github.com/mos9527/pyncm)
+- qinglong-sign（https://github.com/KotoriMinami/qinglong-sign）
+- CloudMusicBot（https://github.com/C20C01/CloudMusicBot）
+- NeteaseCloudMusicApi（https://github.com/Binaryify/NeteaseCloudMusicApi）
+- pyncm（https://github.com/mos9527/pyncm）
 
 ## 反馈
 
-使用过程中如果有任何问题或者建议，欢迎在[Issues](https://github.com/ACAne0320/ncmp/issues)中提出，或者联系我
+如有问题或建议，欢迎在 Issues（https://github.com/ACAne0320/ncmp/issues）反馈，或联系：
 
-- 邮箱：[nyaashino@gmail.com](mailto:nyaashino@gmail.com)
+- 邮箱：nyaashino@gmail.com
 
-如果觉得这个项目对你有帮助，欢迎给个 Star 支持一下~
+如果这个项目对你有帮助，欢迎 Star 支持。
+

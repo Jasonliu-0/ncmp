@@ -17,6 +17,9 @@ class DailyTask(BaseTask):
             complete, task_data = self._get_daily_tasks()
             if not complete:
                 self._process_tasks(task_data)
+            else:
+                # 已完成也继续走发布评论逻辑（若配置开启）
+                self._process_tasks(task_data)
             return True
         except Exception as e:
             self.logger.error(f"执行每日任务失败: {str(e)}")
@@ -24,7 +27,11 @@ class DailyTask(BaseTask):
 
     def _get_daily_tasks(self) -> Tuple[bool, Dict]:
         """获取每日任务"""
-        response = self.session.get(url=self.api["task_data"]).json()
+        response = self.session.get(
+            url=self.api["task_data"],
+            headers={"Referer": "https://mp.music.163.com/"},
+            timeout=15,
+        ).json()
         task_data = response.get("data", {})
 
         count = task_data.get("count", 0)

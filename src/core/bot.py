@@ -1,5 +1,3 @@
-from typing import Dict
-
 import requests
 
 from ..utils.config import Config
@@ -20,7 +18,7 @@ class MusicPartnerBot:
     def run(self) -> bool:
         try:
             self._verify_user()
-            
+
             # 处理基础评分任务
             daily_task = DailyTask(self.session, self.logger, self.config)
             complete, task_data = daily_task._get_daily_tasks()
@@ -28,13 +26,13 @@ class MusicPartnerBot:
             # - 未完成：会对未评分的歌曲进行评分并可选发布评论
             # - 已完成：不重复评分，但仍可按需发布评论
             daily_task._process_tasks(task_data)
-            
+
             # 处理额外评分任务
             extra_task = ExtraTask(self.session, self.logger, self.config)
             extra_task.process_extra_tasks(task_data["id"])
-            
+
             return True
-            
+
         except Exception as e:
             self.logger.error(f"执行失败: {str(e)}")
             return False
@@ -43,13 +41,18 @@ class MusicPartnerBot:
         """验证用户信息"""
         try:
             self.logger.info("开始验证用户信息...")
-            response = self.session.get(url=self.api["user_info"]).json()
-            
+            response = self.session.get(
+                url=self.api["user_info"],
+                headers={"Referer": "https://music.163.com/"},
+                timeout=15,
+            ).json()
+
             profile = response.get("profile")
             if profile:
-                self.logger.info(f'用户名: {profile["nickname"]}')
+                self.logger.info(f"用户：{profile['nickname']}")
             else:
                 raise RuntimeError("获取用户信息失败")
-                
+
         except Exception as e:
-            raise RuntimeError(f"验证用户信息失败: {str(e)}") 
+            raise RuntimeError(f"验证用户信息失败: {str(e)}")
+

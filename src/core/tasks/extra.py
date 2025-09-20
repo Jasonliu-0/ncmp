@@ -75,7 +75,8 @@ class ExtraTask:
         try:
             response = self.session.get(
                 url=self.api["extra_list"],
-                headers={"Referer": "https://mp.music.163.com/"}
+                headers={"Referer": "https://mp.music.163.com/"},
+                timeout=15,
             ).json()
 
             if response["code"] != 200:
@@ -155,7 +156,8 @@ class ExtraTask:
             response = self.session.post(
                 url=f"{self.api['report_listen']}?csrf_token={csrf}",
                 data=params,
-                headers={"Referer": "https://mp.music.163.com/"}
+                headers={"Referer": "https://mp.music.163.com/"},
+                timeout=15,
             ).json()
 
             if response["code"] != 200:
