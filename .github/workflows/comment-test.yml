@@ -33,15 +33,20 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+        env:
+          PYTHONIOENCODING: utf-8
 
       # 先做评论生成的快速校验，确保模板/最小长度等逻辑正确
       - name: Smoke test - comment generator
         if: ${{ hashFiles('tests/test_comment_generator.py') != '' }}
         run: python tests/test_comment_generator.py
+        env:
+          PYTHONIOENCODING: utf-8
 
       # 执行主流程，开启自动评论；使用最小等待时间以缩短 CI 时长
       - name: Run main (with comments)
         env:
+          PYTHONIOENCODING: utf-8
           MUSIC_U: ${{ secrets.MUSIC_U }}
           CSRF: ${{ secrets.CSRF }}
           ENABLE_AUTO_COMMENT: 'true'

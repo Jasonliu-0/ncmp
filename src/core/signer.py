@@ -109,7 +109,7 @@ class Signer:
             data = {
                 "taskId": self.task_id,
                 "workId": work["id"],
-                "score": int(score),
+                "score": str(score),
                 "tags": tag,
                 "customTags": "[]",
                 "comment": comment_text or "",
@@ -139,13 +139,14 @@ class Signer:
                 self.logger.info(f"{work.get('name')}「{work.get('authorName')}」评分完成：{score}分")
             else:
                 error_msg = response.get("message") or response.get("msg", "未知错误")
-                if error_msg and ("频繁" in error_msg or "频率" in error_msg):
+                if response.get("code") == 405:
+                    # 资源状态异常/重复评分等，跳过但不中断
+                    self.logger.warning(f"资源状态异常或不可评分，跳过：{work.get('name')}")
+                elif error_msg and ("频繁" in error_msg or "频率" in error_msg):
                     retry_delay = self.config.get_wait_time()
                     self.logger.info(f"遇到频率限制，等待 {retry_delay:.1f} 秒后重试...")
                     time.sleep(retry_delay)
                     self.sign(work, is_extra)
-                elif response.get("code") == 405 and ("资源状态异" in error_msg if isinstance(error_msg, str) else False):
-                    self.logger.warning(f"歌曲「{work.get('name')}」资源状态异常，跳过")
                 else:
                     raise RuntimeError(f"评分失败: {error_msg} (响应码 {response.get('code')})")
 
