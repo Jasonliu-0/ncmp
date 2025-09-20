@@ -44,10 +44,12 @@ class Signer:
         return "".join(random.choice(string.ascii_letters + string.digits) for _ in range(length))
 
     def _add_to_16(self, text: str) -> bytes:
-        """将字符串补齐为 16 的倍数"""
-        pad = 16 - len(text) % 16
-        text = text + chr(pad) * pad
-        return text.encode("utf-8")
+        """按 UTF-8 字节长度做 PKCS#7 填充到 16 的倍数"""
+        raw = text.encode("utf-8")
+        pad = 16 - (len(raw) % 16)
+        if pad == 0:
+            pad = 16
+        return raw + bytes([pad]) * pad
 
     def _aes_encrypt(self, text: str, key: str) -> str:
         """AES-CBC 加密（与网易 weapi 一致）"""
@@ -150,4 +152,3 @@ class Signer:
         except Exception as e:
             self.logger.error(f"歌曲「{work.get('name')}」评分异常：{str(e)}")
             raise RuntimeError(f"评分过程出错: {str(e)}")
-
